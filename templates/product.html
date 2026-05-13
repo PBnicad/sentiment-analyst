@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>舆情报告</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+:root {
+  --accent: #2563EB;
+  --accent-light: #DBEAFE;
+  --accent-dark: #1D4ED8;
+  --positive: #059669;
+  --positive-light: #D1FAE5;
+  --negative: #DC2626;
+  --negative-light: #FEE2E2;
+  --neutral: #6B7280;
+  --neutral-light: #F3F4F6;
+  --bg: #F8FAFC;
+  --card-bg: #FFFFFF;
+  --text: #1E293B;
+  --text-secondary: #64748B;
+  --border: #E2E8F0;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.06);
+}
+
+/* ===== Reset & Base ===== */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif; background:var(--bg); color:var(--text); line-height:1.6; -webkit-font-smoothing:antialiased; }
+
+/* ===== Layout ===== */
+.container { max-width:1200px; margin:0 auto; padding:0 24px; }
+
+/* ===== Header ===== */
+.report-header { background:linear-gradient(135deg, var(--accent), var(--accent-dark)); color:#fff; padding:48px 24px 40px; margin-bottom:32px; }
+.report-header h1 { font-size:28px; font-weight:700; letter-spacing:-.02em; max-width:1200px; margin:0 auto; }
+.report-header .report-meta { max-width:1200px; margin:8px auto 0; font-size:14px; opacity:.85; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+.event-badge { display:inline-block; background:rgba(255,255,255,.2); padding:4px 14px; border-radius:20px; font-size:13px; }
+
+/* ===== Section Card ===== */
+.section { background:var(--card-bg); border-radius:var(--radius); padding:28px; margin-bottom:24px; box-shadow:var(--shadow); }
+.section-title { font-size:18px; font-weight:700; margin-bottom:20px; padding-bottom:12px; border-bottom:2px solid var(--accent-light); display:flex; align-items:center; gap:10px; }
+.section-desc { font-size:13px; color:var(--text-secondary); margin-bottom:16px; line-height:1.6; }
+
+/* ===== Summary Card Grid ===== */
+.summary-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; }
+.summary-card { background:var(--card-bg); border-radius:var(--radius); padding:24px; box-shadow:var(--shadow); }
+.summary-card .s-label { font-size:13px; color:var(--text-secondary); font-weight:500; }
+.summary-card .s-value { font-size:32px; font-weight:700; letter-spacing:-.02em; margin-top:4px; }
+.summary-card .s-sub { font-size:12px; color:var(--text-secondary); margin-top:2px; }
+
+/* ===== Chart Container ===== */
+.chart-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(400px, 1fr)); gap:20px; }
+.chart-box { width:100%; height:380px; }
+.chart-full { grid-column:1/-1; height:420px; }
+
+/* ===== Platform Breakdown ===== */
+.platform-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
+.platform-card { background:var(--bg); border-radius:var(--radius); padding:20px; text-align:center; }
+.platform-card .p-name { font-size:14px; color:var(--text-secondary); margin-bottom:8px; }
+.platform-card .p-count { font-size:24px; font-weight:700; }
+.platform-card .p-sub { font-size:12px; color:var(--text-secondary); margin-top:4px; }
+
+/* ===== Comment ===== */
+.comment-list { display:flex; flex-direction:column; gap:16px; }
+.comment-item { border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+.comment-item:hover { box-shadow:var(--shadow-md); }
+.comment-header { display:flex; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap; }
+.comment-author { font-weight:600; font-size:14px; }
+.comment-stats { font-size:12px; color:var(--text-secondary); margin-left:auto; white-space:nowrap; }
+.comment-text { font-size:15px; line-height:1.75; margin-bottom:12px; color:var(--text); word-break:break-word; }
+.comment-tags { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.comment-link { display:inline-flex; align-items:center; gap:4px; font-size:13px; color:var(--accent); text-decoration:none; font-weight:500; }
+.comment-link:hover { text-decoration:underline; }
+
+/* ===== Platform Badges ===== */
+.platform-badge { display:inline-block; padding:2px 10px; border-radius:4px; font-size:12px; font-weight:600; color:#fff; }
+.platform-badge.weibo { background:#E6162D; }
+.platform-badge.zhihu { background:#0066FF; }
+.platform-badge.bilibili { background:#FB7299; }
+.platform-badge.xiaohongshu { background:#FF2442; }
+.platform-badge.douyin { background:#111; }
+
+/* ===== Tags ===== */
+.tag { display:inline-block; padding:2px 10px; border-radius:4px; font-size:12px; font-weight:500; }
+.tag.positive { background:var(--positive-light); color:#065F46; }
+.tag.negative { background:var(--negative-light); color:#991B1B; }
+.tag.neutral { background:var(--neutral-light); color:#374151; }
+.tag.literal { background:#EFF6FF; color:#1E40AF; }
+.tag.ironic { background:#FEF3C7; color:#92400E; }
+.tag.abstract { background:#F3E8FF; color:#6B21A8; }
+.tag.trolling { background:var(--negative-light); color:#991B1B; border:1px dashed #FCA5A5; }
+.tag.topic { background:var(--accent-light); color:var(--accent-dark); }
+
+/* ===== Feature Cards (产品舆情专用) ===== */
+.feature-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+.feature-card { border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+.feature-card .f-name { font-weight:700; font-size:15px; margin-bottom:8px; }
+.feature-bar { height:6px; border-radius:3px; background:var(--border); margin-bottom:8px; overflow:hidden; display:flex; }
+.feature-bar .f-pos { height:100%; background:var(--positive); border-radius:3px 0 0 3px; }
+.feature-bar .f-neg { height:100%; background:var(--negative); border-radius:0 3px 3px 0; }
+.feature-card .f-stats { display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary); }
+
+/* ===== Strategy Box ===== */
+.strategy-box { background:var(--accent-light); border-radius:var(--radius); padding:24px; border-left:4px solid var(--accent); }
+.strategy-box h3 { font-size:16px; font-weight:700; margin-bottom:12px; color:var(--accent-dark); }
+.strategy-box ul, .strategy-box ol { padding-left:20px; }
+.strategy-box li { margin-bottom:8px; font-size:14px; line-height:1.7; }
+.strategy-box p { font-size:14px; line-height:1.7; color:var(--text-secondary); }
+
+/* ===== Table ===== */
+.data-table { width:100%; border-collapse:collapse; font-size:14px; }
+.data-table th { text-align:left; padding:10px 14px; border-bottom:2px solid var(--accent-light); font-weight:600; color:var(--text-secondary); font-size:13px; white-space:nowrap; }
+.data-table td { padding:12px 14px; border-bottom:1px solid var(--border); }
+.data-table tbody tr:hover td { background:var(--accent-light); }
+
+/* ===== Key-Value List ===== */
+.kv-list { display:flex; flex-direction:column; gap:8px; }
+.kv-item { display:flex; align-items:baseline; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); }
+.kv-item .kv-key { font-weight:600; font-size:14px; min-width:100px; color:var(--text-secondary); }
+.kv-item .kv-val { font-size:14px; }
+
+/* ===== Two-Column Layout ===== */
+.col-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+
+/* ===== Text Utilities ===== */
+.text-accent { color:var(--accent); }
+.text-positive { color:var(--positive); }
+.text-negative { color:var(--negative); }
+.text-secondary { color:var(--text-secondary); }
+.text-sm { font-size:13px; }
+.text-lg { font-size:18px; }
+.text-xl { font-size:24px; }
+.text-bold { font-weight:700; }
+.muted { color:var(--text-secondary); }
+
+/* ===== Alert / Callout ===== */
+.callout { padding:16px 20px; border-radius:var(--radius); margin-bottom:16px; font-size:14px; line-height:1.7; }
+.callout.info { background:var(--accent-light); border-left:4px solid var(--accent); }
+.callout.warn { background:var(--negative-light); border-left:4px solid var(--negative); }
+.callout.success { background:var(--positive-light); border-left:4px solid var(--positive); }
+
+/* ===== Divider ===== */
+.divider { border:none; border-top:1px solid var(--border); margin:24px 0; }
+
+/* ===== Footer ===== */
+.report-footer { text-align:center; padding:32px 24px; color:var(--text-secondary); font-size:13px; border-top:1px solid var(--border); margin-top:32px; }
+.report-footer p { margin-bottom:4px; }
+
+/* ===== Responsive ===== */
+@media (max-width:768px) {
+  .chart-row, .col-2 { grid-template-columns:1fr; }
+  .summary-row { grid-template-columns:repeat(2, 1fr); }
+  .report-header h1 { font-size:22px; }
+  .data-table { font-size:12px; }
+  .data-table th, .data-table td { padding:8px; }
+}
+</style>
+</head>
+<body>
+
+<header class="report-header">
+  <h1>舆情报告</h1>
+  <div class="report-meta">
+    <span>监测周期：待填写</span>
+    <span class="event-badge">产品舆情</span>
+  </div>
+</header>
+
+<div class="container">
+  <!--
+  ═══════════════════════════════════════════
+  在此区域自由构建报告内容。
+  可用CSS组件类名参考见SKILL.md步骤四。
+  ═══════════════════════════════════════════
+  -->
+</div>
+
+<footer class="report-footer">
+  <p>舆情监控报告 · 数据来源：微博/知乎/B站/小红书/抖音</p>
+</footer>
+
+<script>
+// ECharts 初始化辅助。每个图表需要一个全局唯一的 DOM id。
+// 使用方式：
+//   initChart('my-chart-id', { echarts option });
+// 图表会自动注册 resize 响应。
+(function() {
+  var _charts = [];
+  window.initChart = function(domId, option) {
+    var dom = document.getElementById(domId);
+    if (!dom) { console.warn('chart dom not found: ' + domId); return null; }
+    var c = echarts.init(dom);
+    c.setOption(option);
+    _charts.push(c);
+    return c;
+  };
+  window.addEventListener('resize', function() {
+    _charts.forEach(function(c) { try { c.resize(); } catch(e) {} });
+  });
+})();
+</script>
+
+</body>
+</html>
